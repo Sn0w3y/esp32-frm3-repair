@@ -1,0 +1,37 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install PlatformIO
+        run: pip install platformio
+      - name: Build firmware
+        working-directory: firmware
+        run: pio run
+      - name: Upload firmware binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32s3-firmware
+          path: |
+            firmware/.pio/build/esp32s3/bootloader.bin
+            firmware/.pio/build/esp32s3/partitions.bin
+            firmware/.pio/build/esp32s3/firmware.bin
+
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build decoder host test
+        working-directory: firmware/test
+        run: g++ -std=c++17 -O2 -Wall -Wextra -Werror -I../src ../src/eee_log.cpp eee_log_host_test.cpp -o eee_log_host_test
+      - name: Python tools syntax check
+        run: python3 -m py_compile tools/*.py tools/research/*.py

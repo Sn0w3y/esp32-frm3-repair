@@ -2,6 +2,7 @@
 // commands (EEE query / full partition / enable EEE), EEPROM restore and the D-Flash EEE-log decoder.
 #pragma once
 #include <Arduino.h>
+#include "eee_log.h"
 
 namespace frm3 {
 
@@ -43,21 +44,6 @@ void flashStatus();
 bool restoreEeprom(const uint8_t *img, bool verbose);
 bool readEeeRam(uint8_t *buf);               // 4 KB EEE buffer RAM
 
-// D-Flash EEE log decoder
-struct DecodeResult {
-  bool ok = false;
-  bool corrupt = false;
-  int endblock = -1;
-  uint32_t entries = 0;
-  uint32_t words = 0;      // distinct EEPROM words written
-  uint32_t duplicates = 0; // (collect-all only)
-  const char *method = "";
-};
-// Ring replay (community algorithm, for logs written by the module over its lifetime)
-DecodeResult decodeRing(const uint8_t *df, uint8_t *ee);
-// Apply every valid record regardless of order (exact for fresh logs written in one go)
-DecodeResult decodeAll(const uint8_t *df, uint8_t *ee);
-bool eepromLooksValid(const uint8_t *ee);    // FRM3 image starts with DE AD BE EF
 void printEepromInfo(const uint8_t *ee);
 
 }  // namespace frm3

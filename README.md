@@ -1,5 +1,7 @@
 # ESP32 FRM3 Repair
 
+[![build](https://github.com/Sn0w3y/esp32-frm3-repair/actions/workflows/build.yml/badge.svg)](https://github.com/Sn0w3y/esp32-frm3-repair/actions/workflows/build.yml)
+
 Standalone repair tool for bricked **BMW / MINI FRM3 footwell modules** (Freescale/NXP **MC9S12XEQ384**),
 built on a cheap **ESP32-S3** board. It talks to the microcontroller through its one-wire **BDM** debug
 interface, backs up the flash, decodes the emulated EEPROM and restores it through the chip's own EEE engine.
@@ -9,9 +11,14 @@ interface, backs up the flash, decodes the emulated EEPROM and restores it throu
 > D-Flash – what is lost is the **EEE partition information**, so the chip can no longer start its EEPROM
 > emulation. This tool detects exactly that and fixes it.
 
-**Status:** repaired and verified on a MINI R56 FRM3R (PL3 FRM3R, Lear, MC9S12XEQ384MAG, mask set 2M25J/3M25J,
-10 MHz crystal). Other FRM3 variants with the same MCU should work, but have not been tested yet –
-reports welcome.
+**Status:**
+- The repair procedure (same BDM layer and the same flash command sequence) was carried out and verified on a
+  MINI R56 FRM3R (PL3 FRM3R, Lear, MC9S12XEQ384MAG, mask set 2M25J/3M25J, 10 MHz crystal): partition lost
+  (`FFFF/FFFF`) → restored → after a power cycle the chip loads the original EEPROM from the new log.
+- The on-device log decoder is unit-tested on that module's real logs (before and after the repair, both decode
+  to the identical EEPROM) – see `firmware/test/`.
+- Release 1.0 (refactored code, standalone autofix with LittleFS backups) is build-tested; reports from hardware
+  runs and other FRM3 variants are welcome.
 
 ## Features
 - **Standalone autofix** – hold the BOOT button for 2 s, follow the RGB LED, no PC needed:
@@ -60,6 +67,7 @@ Background, register details and findings: [docs/technical-notes.md](docs/techni
 ## Repository layout
 ```
 firmware/   ESP32-S3 firmware (PlatformIO, Arduino): BDM host, FRM3 logic, CLI, autofix
+            test/ host unit test for the EEE log decoder
 tools/      Python: frm3_term.py, frm3_read.py, frm3_put.py, eee_log.py, research/s12x_dis.py
 docs/       hardware, procedure, technical notes
 ```
