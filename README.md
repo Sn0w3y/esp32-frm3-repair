@@ -17,8 +17,9 @@ interface, backs up the flash, decodes the emulated EEPROM and restores it throu
   (`FFFF/FFFF`) → restored → after a power cycle the chip loads the original EEPROM from the new log.
 - The on-device log decoder is unit-tested on that module's real logs (before and after the repair, both decode
   to the identical EEPROM) – see `firmware/test/`.
-- Release 1.0 (refactored code, standalone autofix with LittleFS backups) is build-tested; reports from hardware
-  runs and other FRM3 variants are welcome.
+- Release 1.0 (refactored code, standalone autofix with LittleFS backups) runs on an ESP32-S3-N16R8: on-device
+  decoding of both logs, LittleFS backups, file up-/download and all safety guards were tested on hardware
+  (without a module attached). Reports from complete autofix runs and other FRM3 variants are welcome.
 
 ## Features
 - **Standalone autofix** – hold the BOOT button for 2 s, follow the RGB LED, no PC needed:

@@ -124,7 +124,7 @@ static bool startViaPower(frm3::ChipInfo &ci, bool waitForOff) {
     if (r == bdm::PowerEntry::TIMEOUT) { con.println("No power detected within 120 s."); led(Led::ERROR); return false; }
     // already powered
     if (!waitForOff || millis() - t0 > 180000) {
-      con.println("The FRM is already powered. Switch the bench supply OFF and start again.");
+      con.println("BKGD reads HIGH: the FRM is already powered (or BKGD is not connected). Switch the supply OFF and retry.");
       led(Led::ERROR);
       return false;
     }
@@ -362,7 +362,7 @@ static void cmdDump(uint32_t start, uint32_t len) {
 }
 
 static File putFile;
-static uint32_t putCrc = 0;
+static uint32_t putCrc = 0, putBytes = 0;
 
 static void cmdShifterTest() {
   // GPIO4 on one side, GPIO6 on the other side of a level shifter channel, no target connected
@@ -478,22 +478,21 @@ static void handle(String line) {
   else if (cmd == "get") cmdGet(arg);
   else if (cmd == "rm") con.println(LittleFS.remove("/" + arg) ? "removed" : "failed");
   else if (cmd == "format") { if (arg == "YES") { LittleFS.format(); con.println("formatted"); } else con.println("usage: format YES"); }
-  else if (cmd == "put") { putFile = LittleFS.open("/" + arg, "w"); putCrc = 0; con.println(putFile ? "ok" : "failed"); }
+  else if (cmd == "put") { putFile = LittleFS.open("/" + arg, "w"); putCrc = 0; putBytes = 0; con.println(putFile ? "ok" : "failed"); }
   else if (cmd == "pl") {
     if (!putFile) { con.println("no open file"); return; }
     uint8_t b[96];
     int n = 0;
     for (int i = 0; i + 1 < (int)arg.length() && n < 96; i += 2) b[n++] = (uint8_t)strtoul(arg.substring(i, i + 2).c_str(), nullptr, 16);
-    putFile.write(b, n);
+    putBytes += putFile.write(b, n);
     putCrc = crc32(b, n, putCrc);
     con.println("ok");
   }
   else if (cmd == "putend") {
     if (!putFile) { con.println("no open file"); return; }
-    size_t sz = putFile.size();
     putFile.close();
     uint32_t want = strtoul(arg.c_str(), nullptr, 16);
-    con.printf("file closed, %u bytes, CRC32 %08lX %s\n", (unsigned)sz, (unsigned long)putCrc, putCrc == want ? "OK" : "MISMATCH");
+    con.printf("file closed, %lu bytes, CRC32 %08lX %s\n", (unsigned long)putBytes, (unsigned long)putCrc, putCrc == want ? "OK" : "MISMATCH");
   }
   else if (cmd == "sample") {
     uint32_t c = strtoul(arg.c_str(), nullptr, 10);

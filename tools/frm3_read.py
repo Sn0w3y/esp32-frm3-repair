@@ -21,14 +21,16 @@ import zlib
 import serial
 
 
-def receive(s, start, length, timeout=1200):
+def receive(s, start, length, timeout=1200, initial=b""):
     data = bytearray(b"\xff" * length)
     seen = bytearray(length // 32)
-    bad, dev, t0, buf, last = 0, None, time.time(), b"", 0
+    bad, dev, t0, buf, last = 0, None, time.time(), initial, 0
+    first = True
     while time.time() - t0 < timeout and dev is None:
         chunk = s.read(65536)
-        if not chunk:
+        if not chunk and not (first and buf):
             continue
+        first = False
         buf += chunk
         *lines, buf = buf.split(b"\n")
         for raw in lines:
@@ -68,6 +70,7 @@ def main():
     s.open()
     time.sleep(0.3)
     s.reset_input_buffer()
+    rest = b""
     if mode == "dump":
         start, length, out = int(sys.argv[3], 16), int(sys.argv[4], 16), sys.argv[5]
         length = (length + 31) & ~31
@@ -79,14 +82,18 @@ def main():
         t0, buf = time.time(), b""
         while b"DUMPSTART" not in buf and time.time() - t0 < 10:
             buf += s.read(256)
+        while b"\n" not in buf[buf.find(b"DUMPSTART"):] and time.time() - t0 < 10:
+            buf += s.read(256)
         try:
-            line = buf[buf.index(b"DUMPSTART"):].split(b"\n")[0].split()
+            head = buf[buf.index(b"DUMPSTART"):]
+            line = head.split(b"\n")[0].split()
             start, length = int(line[1], 16), int(line[2], 16)
+            rest = head[head.index(b"\n") + 1:]  # data lines that arrived together with the header
         except ValueError:
             sys.exit("no DUMPSTART from device: " + buf.decode("utf-8", "replace"))
     else:
         sys.exit(__doc__)
-    ok, data, dev, missing, bad = receive(s, start, length)
+    ok, data, dev, missing, bad = receive(s, start, length, initial=rest)
     s.close()
     open(out, "wb").write(data)
     print(f"{out}: {len(data)} bytes, MD5 {hashlib.md5(data).hexdigest()}")
