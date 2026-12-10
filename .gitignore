@@ -1,0 +1,10 @@
+# build output
+firmware/.pio/
+.vscode/
+__pycache__/
+*.pyc
+# never commit module dumps (copyrighted module software, VIN in the EEPROM)
+*.bin
+*.hex
+*.s19
+dumps/
